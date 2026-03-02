@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Management</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(to right,#ead006,#f3ef07);
+    text-align:center;
+}
+
+.header {
+    background:#003366;
+    color:white;
+    padding:20px;
+    font-size:28px;
+}
+
+.card {
+    background:white;
+    width:400px;
+    margin:20px auto;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0px 5px 15px gray;
+}
+
+input {
+    padding:8px;
+    margin:5px;
+    width:80%;
+}
+
+button {
+    padding:8px 15px;
+    margin:5px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.addBtn { background:green; color:white; }
+.editBtn { background:orange; color:white; }
+.deleteBtn { background:red; color:white; }
+
+table {
+    margin:auto;
+    border-collapse:collapse;
+    width:80%;
+    background:white;
+}
+
+th {
+    background:#003366;
+    color:white;
+    padding:10px;
+}
+
+td {
+    padding:10px;
+    border-bottom:1px solid #ddd;
+}
+
+</style>
+
+</head>
+
+<body onload="loadStudents()">
+
+<div class="header">
+Student Management System
+</div>
+
+<div class="card">
+
+<h3>Add / Edit Student</h3>
+
+<input type="hidden" id="studentId">
+
+<input type="text" id="name" placeholder="Name"><br>
+<input type="text" id="email" placeholder="Email"><br>
+<input type="text" id="course" placeholder="Course"><br>
+
+<button class="addBtn" onclick="saveStudent()">Save</button>
+
+</div>
+
+<h2>Search Student by ID</h2>
+
+<input type="number" id="searchId" placeholder="Enter Student ID">
+<button onclick="searchStudent()">Search</button>
+
+<p id="searchResult"></p>
+
+<h2>All Students</h2>
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Email</th>
+<th>Course</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="studentTable">
+</tbody>
+
+</table>
+
+<script>
+
+// Load Students
+function loadStudents(){
+
+fetch("/students")
+.then(res=>res.json())
+.then(data=>{
+
+let table = document.getElementById("studentTable");
+table.innerHTML="";
+
+data.forEach(s=>{
+
+table.innerHTML += `
+<tr>
+<td>${s.id}</td>
+<td>${s.name}</td>
+<td>${s.email}</td>
+<td>${s.course}</td>
+
+<td>
+<button class="editBtn" onclick="editStudent(${s.id},'${s.name}','${s.email}','${s.course}')">Edit</button>
+<button class="deleteBtn" onclick="deleteStudent(${s.id})">Delete</button>
+</td>
+
+</tr>
+`;
+
+});
+
+});
+}
+
+// Save Student (Add or Update)
+function saveStudent(){
+
+let id = document.getElementById("studentId").value;
+let name = document.getElementById("name").value;
+let email = document.getElementById("email").value;
+let course = document.getElementById("course").value;
+
+let student = {name,email,course};
+
+if(id){
+
+fetch("/students/"+id,{
+method:"PUT",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(student)
+})
+.then(()=>{
+clearForm();
+loadStudents();
+});
+
+}else{
+
+fetch("/students",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(student)
+})
+.then(()=>{
+clearForm();
+loadStudents();
+});
+
+}
+
+}
+
+// Edit Student
+function editStudent(id,name,email,course){
+
+document.getElementById("studentId").value=id;
+document.getElementById("name").value=name;
+document.getElementById("email").value=email;
+document.getElementById("course").value=course;
+
+}
+
+// Delete Student
+function deleteStudent(id){
+
+if(confirm("Delete student?")){
+
+fetch("/students/"+id,{
+method:"DELETE"
+})
+.then(()=>{
+loadStudents();
+});
+
+}
+
+}
+
+// Clear Form
+function clearForm(){
+
+document.getElementById("studentId").value="";
+document.getElementById("name").value="";
+document.getElementById("email").value="";
+document.getElementById("course").value="";
+
+}
+
+// Search student
+function searchStudent() {
+    let id = document.getElementById("searchId").value;
+
+    fetch(`http://localhost:3000/student/${id}`)
+    .then(res => res.json())
+    .then(data => {
+        let result = document.getElementById("searchResult");
+
+        if (data.length === 0) {
+            result.innerHTML = "Student not found";
+        } else {
+            let s = data[0];
+            result.innerHTML = `
+                ID: ${s.id} <br>
+                Name: ${s.name} <br>
+                Email: ${s.email} <br>
+                Course: ${s.course}
+            `;
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>
